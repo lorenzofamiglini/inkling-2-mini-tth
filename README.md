@@ -184,6 +184,16 @@ print("Escalated sub-questions:", out["escalated_questions"])
 
 ---
 
+## Acknowledgments & Inspirations
+
+This work builds directly on ideas from the open decision-modeling ecosystem:
+- **Cloudflare Clef:** Inspired the typed cross-attention decision head formulation across `noul`, `choice`, `score`, `multi_choice`, and `rank` primitives.
+- **Fastino GLiDE:** Inspired bidirectional full-attention prefill unmasking and reasoning-teacher `S2 → S1` distillation.
+- **TypeSafe Jev & Decision Index (`apolinario/decision-index`):** Catalyzed the typed single-pass decision engine paradigm and open evaluation harness.
+- **Thinking Machines (`Inkling-2-Mini` / `Inkling-2-Small`) & Unsloth:** Provided the natively looped MoE backbone, reasoning teacher, and 4-bit training/inference tooling.
+
+---
+
 ## Author & Citation
 
 - **Author:** Lorenzo Famiglini
