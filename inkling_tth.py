@@ -44,7 +44,7 @@ except ImportError:
 
 
 class ConfounderControlledHead(LoopJointSchemaHead):
-    """LoopJointSchemaHead with post-projection RMSNorm matching Phase 6/7 training."""
+    """LoopJointSchemaHead with post-projection RMSNorm matching TTH-v1 training."""
 
     def __init__(self, config: LoopJointHeadConfig):
         super().__init__(config)
@@ -120,9 +120,6 @@ class InklingTTH:
         load_in_4bit: bool = True,
         device: Optional[str] = None,
     ) -> "InklingTTH":
-        from peft import PeftModel
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-
         if adapter_dir is None or head_ckpt is None:
             local_root = Path(repo_id_or_dir)
             if not local_root.exists():
@@ -131,17 +128,13 @@ class InklingTTH:
                 local_root = Path(
                     snapshot_download(
                         repo_id=str(repo_id_or_dir),
-                        allow_patterns=["adapter/*", "decision_head.pt", "lora_l6_17/*", "phase7_v3_head.pt"],
+                        allow_patterns=["adapter/*", "decision_head.pt"],
                     )
                 )
             if adapter_dir is None:
-                adapter_dir = local_root / "adapter" if (local_root / "adapter").exists() else local_root / "lora_l6_17"
+                adapter_dir = local_root / "adapter"
             if head_ckpt is None:
-                head_ckpt = (
-                    local_root / "decision_head.pt"
-                    if (local_root / "decision_head.pt").exists()
-                    else local_root / "phase7_v3_head.pt"
-                )
+                head_ckpt = local_root / "decision_head.pt"
 
         dev = torch.device(device or ("cuda:0" if torch.cuda.is_available() else "cpu"))
         dtype = torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
@@ -157,12 +150,16 @@ class InklingTTH:
             )
             tok = proc.tokenizer if hasattr(proc, "tokenizer") else proc
         except ImportError:
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+
             tok = AutoTokenizer.from_pretrained(base_model_id)
             base_model = AutoModelForCausalLM.from_pretrained(
                 base_model_id,
                 torch_dtype=dtype,
                 device_map="auto" if torch.cuda.is_available() else None,
             )
+
+        from peft import PeftModel
 
         if getattr(tok, "pad_token_id", None) is None:
             tok.pad_token = tok.eos_token
@@ -190,7 +187,7 @@ class InklingTTH:
             use_loop_probes=False,
         )
         head = ConfounderControlledHead(head_cfg).to(device=dev, dtype=torch.float32)
-        ckpt = torch.load(str(head_ckpt), map_location=dev)
+        ckpt = torch.load(str(head_ckpt), map_location=dev, weights_only=False)
         state_dict = ckpt["head_state_dict"] if "head_state_dict" in ckpt else ckpt
         head.load_state_dict(state_dict, strict=True)
         head.eval()

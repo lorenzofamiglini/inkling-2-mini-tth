@@ -24,7 +24,7 @@ tags:
 
 ### TL;DR
 - **Calibrated System-1 (`0` tokens) + Selective `<think>`:** `81.00%` OOD-Dev at `0` tokens (`AUROC 0.8351`), rising to **`88.50%`** while escalating only **`40.33%`** of inputs at conformal threshold $\tau = 0.8503$ ($\alpha = 0.10$), and **`88.17%`** / **`0.8805` AUROC** at 100% TTH.
-- **S2 → S1 Soft-Label Distillation (`594B → L17`):** Distilled `45,000` reasoning traces from `Inkling-2-Small (594B)` into the `L17` LoRA (`L6–17`) + `17M` head on a **single A100** (`32k` examples, `~$11` teacher traces), strictly **zero-leakage** across all evaluation suites.
+- **S2 → S1 Soft-Label Distillation (`594B → L17`):** Distilled `45,000` reasoning traces from `Inkling-2-Small (594B)` into the `L17` LoRA (`L6–17`) + `49M` head on a **single A100** (`32k` examples, `~$11` teacher traces), strictly **zero-leakage** across all evaluation suites.
 - **Decision Index `0.3` Paired (`n = 2,132`):** **`S1 (0-tok)` = `60.58%` Raw / `41.01` Skill** (already beating Phase 6 v2 full TTH `37.05`), jumping to **`68.81%` Raw / `53.92` Skill** (`+16.87` Skill over v2) with `1024`-token TTH.
 
 ---
@@ -143,7 +143,7 @@ When a packed schema contains $Q > 1$ questions over one shared state, `S1` scor
 
 ![S2 to S1 Distillation Pipeline](assets/s2_s1_distillation_pipeline.jpg)
 
-- **Backbone & Adapters:** `unsloth/Inkling-2-Mini-unsloth-bnb-4bit` + **LoRA on layers `6–17`** + **`17M` `ConfounderControlledHead`** (`Loop 2+3` fusion at `L17`).
+- **Backbone & Adapters:** `unsloth/Inkling-2-Mini-unsloth-bnb-4bit` + **LoRA on layers `6–17`** + **`49M` `ConfounderControlledHead`** (`Loop 2+3` fusion at `L17`).
 - **Data (`235k` pool, 28 domains, Zero-Leakage):** Excludes all Decision Index & eval tasks (`banking77`, `gsm8k`, `BFCL`, `API-Bank`, `CLINC150`, `CRUXEval`, `CLadder`, `ToolRet`, `RouterBench`, `ChessBench`, `SimpleBench`, `GPQA`, `HLE`).
 - **Distillation:** `45,000` `Inkling-2-Small (594B)` traces → `37,983` calibrated `TTH→S1` soft targets + `7,017` wrong traces (anti-sycophancy).
 - **Compute:** `1× NVIDIA A100 80GB`, `32,000` examples (`bs=4, grad_accum=2`), `~11.5h` training + `~$11` OpenRouter teacher traces.
