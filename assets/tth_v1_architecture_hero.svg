@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 810" width="1440" height="810" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0D9488"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+    <clipPath id="clip-card1"><rect x="60" y="280" width="250" height="250" rx="14"/></clipPath>
+    <clipPath id="clip-card2"><rect x="365" y="260" width="290" height="290" rx="14"/></clipPath>
+    <clipPath id="clip-card3a"><rect x="960" y="175" width="420" height="190" rx="14"/></clipPath>
+    <clipPath id="clip-card3b"><rect x="960" y="455" width="420" height="225" rx="14"/></clipPath>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1440" height="810" fill="#F8FAFC"/>
+
+  <!-- Subtle dot grid -->
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+    <circle cx="16" cy="16" r="1" fill="#CBD5E1" opacity="0.45"/>
+  </pattern>
+  <rect width="1440" height="810" fill="url(#grid)"/>
+
+  <!-- Header -->
+  <g transform="translate(60, 56)">
+    <circle cx="6" cy="8" r="4.5" fill="#0D9488"/>
+    <text x="20" y="12" font-size="12" font-weight="700" letter-spacing="1.6" fill="#64748B">SYSTEM ARCHITECTURE · HYBRID SELECTIVE COMPUTE</text>
+    <text x="0" y="54" font-size="36" font-weight="800" fill="#0F172A" letter-spacing="-0.6">Think-Then-Head (Inkling-2-Mini-TTH-v1)</text>
+    <text x="0" y="84" font-size="16" font-weight="400" fill="#475569">Bidirectional L17 Loop 2+3 Fusion · Conformal Margin-Gated Escalation · Zero-Token Fast Path</text>
+  </g>
+
+  <!-- CARD 1: Input -->
+  <g filter="url(#card-shadow)">
+    <rect x="60" y="280" width="250" height="250" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <g clip-path="url(#clip-card1)">
+      <rect x="60" y="280" width="250" height="7" fill="#1E293B"/>
+    </g>
+    <rect x="82" y="304" width="68" height="22" rx="11" fill="#F1F5F9"/>
+    <text x="116" y="319" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.8" fill="#334155">INPUT</text>
+
+    <text x="82" y="352" font-size="20" font-weight="700" fill="#0F172A">State + Packed</text>
+    <text x="82" y="376" font-size="20" font-weight="700" fill="#0F172A">Schema</text>
+    <text x="82" y="402" font-size="13" fill="#64748B">1 shared context · Q parallel Qs</text>
+
+    <!-- Pill tags -->
+    <g transform="translate(82, 424)">
+      <rect x="0" y="0" width="58" height="26" rx="13" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="29" y="17" text-anchor="middle" font-size="12" font-weight="600" fill="#0F172A">noul</text>
+
+      <rect x="66" y="0" width="72" height="26" rx="13" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="102" y="17" text-anchor="middle" font-size="12" font-weight="600" fill="#0F172A">choice</text>
+
+      <rect x="146" y="0" width="60" height="26" rx="13" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="176" y="17" text-anchor="middle" font-size="12" font-weight="600" fill="#0F172A">score</text>
+
+      <rect x="0" y="34" width="108" height="26" rx="13" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="54" y="51" text-anchor="middle" font-size="12" font-weight="600" fill="#0F172A">multi_choice</text>
+
+      <rect x="116" y="34" width="62" height="26" rx="13" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="147" y="51" text-anchor="middle" font-size="12" font-weight="600" fill="#0F172A">rank</text>
+    </g>
+  </g>
+
+  <!-- Arrow: Card 1 -> Card 2 -->
+  <line x1="312" y1="405" x2="357" y2="405" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow-slate)"/>
+
+  <!-- CARD 2: Backbone + Head -->
+  <g filter="url(#card-shadow)">
+    <rect x="365" y="260" width="290" height="290" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <g clip-path="url(#clip-card2)">
+      <rect x="365" y="260" width="290" height="7" fill="#4F46E5"/>
+    </g>
+
+    <rect x="387" y="284" width="124" height="22" rx="11" fill="#EEF2FF"/>
+    <text x="449" y="299" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.8" fill="#4338CA">LOOP 2+3 FUSION</text>
+
+    <text x="387" y="334" font-size="22" font-weight="800" fill="#0F172A">Inkling-2-Mini</text>
+    <text x="387" y="358" font-size="13.5" font-weight="500" fill="#475569">Bidirectional L17 Prefill</text>
+    <text x="387" y="378" font-size="12.5" fill="#64748B">LoRA L6–17 · Single-pass encoding</text>
+
+    <!-- Downward inner arrow -->
+    <line x1="510" y1="392" x2="510" y2="416" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+    <!-- Inner sub-card: Calibrated Decision Head -->
+    <rect x="385" y="424" width="250" height="106" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="401" y="450" font-size="15" font-weight="700" fill="#0F172A">Calibrated Decision Head</text>
+    <text x="401" y="470" font-size="12.5" font-weight="600" fill="#4F46E5">17M parameters · Joint scoring</text>
+    <line x1="401" y1="484" x2="619" y2="484" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="401" y="504" font-size="11.5" font-weight="500" fill="#475569">Sym-KL · Flip-KL</text>
+    <text x="401" y="520" font-size="11.5" font-weight="500" fill="#475569">Ordinal EMD · Plackett-Luce</text>
+  </g>
+
+  <!-- Arrow: Card 2 -> Diamond Gate -->
+  <line x1="657" y1="405" x2="704" y2="405" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow-slate)"/>
+
+  <!-- GATE: Conformal Margin Diamond -->
+  <g filter="url(#card-shadow)">
+    <polygon points="785,333 857,405 785,477 713,405" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.5"/>
+    <text x="785" y="400" text-anchor="middle" font-size="17" font-weight="800" fill="#0F172A">Margin ≥ τ ?</text>
+    <text x="785" y="422" text-anchor="middle" font-size="12" font-weight="600" fill="#0D9488">Conformal α=0.10</text>
+  </g>
+
+  <!-- TOP BRANCH: YES · 0 tokens -->
+  <path d="M 785 333 L 785 270 Q 785 256 799 256 L 952 256" fill="none" stroke="#0D9488" stroke-width="2.5" marker-end="url(#arrow-teal)"/>
+  <rect x="815" y="242" width="114" height="26" rx="13" fill="#CCFBF1" stroke="#0D9488" stroke-width="1"/>
+  <text x="872" y="259" text-anchor="middle" font-size="12" font-weight="700" fill="#0F766E">YES · 0 tokens</text>
+
+  <!-- CARD 3A: System-1 Fast Output -->
+  <g filter="url(#card-shadow)">
+    <rect x="960" y="175" width="420" height="190" rx="14" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.5"/>
+    <g clip-path="url(#clip-card3a)">
+      <rect x="960" y="175" width="420" height="7" fill="#0D9488"/>
+    </g>
+
+    <rect x="984" y="198" width="144" height="22" rx="11" fill="#CCFBF1"/>
+    <text x="1056" y="213" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.8" fill="#0F766E">SYSTEM-1 FAST PATH</text>
+
+    <text x="984" y="250" font-size="22" font-weight="800" fill="#0F172A">Instant Calibrated Output</text>
+    <text x="984" y="278" font-size="14" fill="#475569">Single prefill · 0 generated tokens</text>
+    <text x="984" y="300" font-size="13.5" fill="#64748B">Full probability distributions for all Q questions</text>
+
+    <g transform="translate(984, 318)">
+      <rect x="0" y="0" width="178" height="26" rx="6" fill="#F0FDFA" stroke="#CCFBF1" stroke-width="1"/>
+      <text x="12" y="17" font-size="12" font-weight="600" fill="#0F766E">O(1) pass · AA-Sym 97.0%</text>
+    </g>
+  </g>
+
+  <!-- BOTTOM BRANCH: NO · Escalate -->
+  <path d="M 785 477 L 785 552 Q 785 566 799 566 L 952 566" fill="none" stroke="#D97706" stroke-width="2.5" marker-end="url(#arrow-amber)"/>
+  <rect x="815" y="552" width="114" height="26" rx="13" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="872" y="569" text-anchor="middle" font-size="12" font-weight="700" fill="#B45309">NO · Escalate</text>
+
+  <!-- CARD 3B: Think-Then-Head Escalation -->
+  <g filter="url(#card-shadow)">
+    <rect x="960" y="455" width="420" height="225" rx="14" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.5"/>
+    <g clip-path="url(#clip-card3b)">
+      <rect x="960" y="455" width="420" height="7" fill="#D97706"/>
+    </g>
+
+    <rect x="984" y="478" width="196" height="22" rx="11" fill="#FEF3C7"/>
+    <text x="1082" y="493" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.8" fill="#B45309">THINK-THEN-HEAD ESCALATION</text>
+
+    <!-- Step 1 -->
+    <rect x="984" y="512" width="372" height="44" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+    <text x="998" y="532" font-size="13.5" font-weight="700" fill="#0F172A">1. Bounded &lt;think&gt; Trace</text>
+    <text x="998" y="548" font-size="12" fill="#64748B">Causal base model · LoRA disabled · up to 1024 tok</text>
+
+    <!-- Step 2 -->
+    <rect x="984" y="566" width="372" height="44" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+    <text x="998" y="586" font-size="13.5" font-weight="700" fill="#0F172A">2. L17 Re-Prefill (Bidirectional + Head)</text>
+    <text x="998" y="602" font-size="12" fill="#64748B">Injects trace into state · recomputes calibrated logits</text>
+
+    <!-- Output summary -->
+    <text x="984" y="638" font-size="17" font-weight="800" fill="#0F172A">Think-Then-Head Output</text>
+    <text x="984" y="658" font-size="13" fill="#475569">Reasoning-backed calibrated probabilities</text>
+  </g>
+
+  <!-- Curved dashed return loop showing Re-Prefill back into L17 -->
+  <path d="M 1170 680 L 1170 714 Q 1170 726 1158 726 L 522 726 Q 510 726 510 714 L 510 558" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow-amber)"/>
+  <rect x="742" y="713" width="216" height="24" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1"/>
+  <text x="850" y="729" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B45309">Re-Prefill Loop · State + &lt;think&gt;</text>
+
+  <!-- Footer -->
+  <line x1="60" y1="762" x2="1380" y2="762" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="60" y="786" font-size="13" font-weight="500" fill="#475569">
+    Lock high-confidence S1 decisions at 0 tokens; escalate only ambiguous questions (m &lt; τ) to bounded reasoning.
+  </text>
+</svg>
