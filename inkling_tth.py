@@ -111,8 +111,10 @@ class InklingTTH:
     @classmethod
     def from_pretrained(
         cls,
-        lora_dir: str | Path,
-        head_ckpt: str | Path,
+        repo_id_or_dir: str | Path = "lollofam/Inkling-2-Mini-TTH-v1",
+        *,
+        adapter_dir: Optional[str | Path] = None,
+        head_ckpt: Optional[str | Path] = None,
         base_model_id: str = "unsloth/Inkling-2-Mini-unsloth-bnb-4bit",
         max_seq_length: int = 4096,
         load_in_4bit: bool = True,
@@ -120,6 +122,26 @@ class InklingTTH:
     ) -> "InklingTTH":
         from peft import PeftModel
         from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        if adapter_dir is None or head_ckpt is None:
+            local_root = Path(repo_id_or_dir)
+            if not local_root.exists():
+                from huggingface_hub import snapshot_download
+
+                local_root = Path(
+                    snapshot_download(
+                        repo_id=str(repo_id_or_dir),
+                        allow_patterns=["adapter/*", "decision_head.pt", "lora_l6_17/*", "phase7_v3_head.pt"],
+                    )
+                )
+            if adapter_dir is None:
+                adapter_dir = local_root / "adapter" if (local_root / "adapter").exists() else local_root / "lora_l6_17"
+            if head_ckpt is None:
+                head_ckpt = (
+                    local_root / "decision_head.pt"
+                    if (local_root / "decision_head.pt").exists()
+                    else local_root / "phase7_v3_head.pt"
+                )
 
         dev = torch.device(device or ("cuda:0" if torch.cuda.is_available() else "cpu"))
         dtype = torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
@@ -145,7 +167,7 @@ class InklingTTH:
         if getattr(tok, "pad_token_id", None) is None:
             tok.pad_token = tok.eos_token
 
-        peft_model = PeftModel.from_pretrained(base_model, str(lora_dir), is_trainable=False)
+        peft_model = PeftModel.from_pretrained(base_model, str(adapter_dir), is_trainable=False)
         unmask_full_attention_bidirectional(peft_model)
         peft_model.eval()
 

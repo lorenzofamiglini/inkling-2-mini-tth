@@ -16,9 +16,11 @@ tags:
 
 [Hugging Face Weights](https://huggingface.co/lollofam/Inkling-2-Mini-TTH-v1) · [GitHub Code](https://github.com/lorenzofamiglini/inkling-2-mini-tth)
 
+**Author:** Lorenzo Famiglini
+
 **Think-Then-Head** turns a looped language model (`Inkling-2-Mini`) into a **calibrated, zero-violation typed decision engine** with **conformal selective compute**: answer easy and structured decisions in **0 generated tokens** from a bidirectional mid-layer (`L17` Loop 2+3 fusion) readout, and escalate only low-margin questions to bounded `<think>` reasoning followed by an `L17` re-prefill.
 
-![Think-Then-Head Architecture](assets/tth_v1_architecture_hero.svg)
+![Think-Then-Head Architecture](assets/tth_v1_architecture_hero.png)
 
 ### TL;DR
 - **Calibrated System-1 (`0` tokens) + Selective `<think>`:** `81.00%` OOD-Dev at `0` tokens (`AUROC 0.8351`), rising to **`88.50%`** while escalating only **`40.33%`** of inputs at conformal threshold $\tau = 0.8503$ ($\alpha = 0.10$), and **`88.17%`** / **`0.8805` AUROC** at 100% TTH.
@@ -153,10 +155,7 @@ When a packed schema contains $Q > 1$ questions over one shared state, `S1` scor
 ```python
 from inkling_tth import InklingTTH
 
-engine = InklingTTH.from_pretrained(
-    lora_dir="./lora_l6_17",
-    head_ckpt="./phase7_v3_head.pt",
-)
+engine = InklingTTH.from_pretrained("lollofam/Inkling-2-Mini-TTH-v1")
 
 record = {
     "state": {"context": "Customer asks: Can I freeze my virtual card while abroad?"},
@@ -182,3 +181,20 @@ print("Escalated sub-questions:", out["escalated_questions"])
 - **Domain Blind Spots:** `RouterBench` (`3.0–8.8%`) and `ChessBench-legal-move` (`4.0–12.0%`) are outside the 28-domain training distribution and pull down the 37-benchmark macro average.
 - **4-Bit Mini Ceiling vs. `27B–31B` Full Fine-Tunes:** On `Decision Index 0.4.1`, the Top 10 (`72.1–74.8` private `Full score`) are `26B–89B` dense/MoE models (`Gemma-4-31B`, `Qwen3.8-27B`) full fine-tuned on large decision corpora. Our Public `0.3` `n=2,132` score (`53.92` Skill) is not directly on the `0.4.1` private split, though strict zero-leakage avoids the `15–35` pt public-to-private drop seen in overfitted models.
 - **Next (Open to Collaboration & Compute Support):** Looking to collaborate and partner on compute to scale Think-Then-Head + `S2 → S1` soft-label distillation to a full-precision `27B–31B` backbone with uncapped reasoning traces and full `Decision Index 0.4.1` evaluation.
+
+---
+
+## Author & Citation
+
+- **Author:** Lorenzo Famiglini
+- **Hugging Face:** [https://huggingface.co/lollofam](https://huggingface.co/lollofam)
+- **GitHub:** [https://github.com/lorenzofamiglini](https://github.com/lorenzofamiglini)
+
+```bibtex
+@misc{famiglini2026inklingtth,
+  title={Inkling-2-Mini-TTH-v1: Calibrated Think-Then-Head Decision Engine with Conformal Selective Compute},
+  author={Famiglini, Lorenzo},
+  year={2026},
+  url={https://huggingface.co/lollofam/Inkling-2-Mini-TTH-v1}
+}
+```
