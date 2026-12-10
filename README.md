@@ -141,7 +141,7 @@ When a packed schema contains $Q > 1$ questions over one shared state, `S1` scor
 
 ## Training Pipeline & Compute Budget
 
-![S2 to S1 Distillation Pipeline](assets/s2_s1_distillation_pipeline.jpg)
+![S2 to S1 Distillation Pipeline](assets/s2_s1_distillation_pipeline.png)
 
 - **Backbone & Adapters:** `unsloth/Inkling-2-Mini-unsloth-bnb-4bit` + **LoRA on layers `6–17`** + **`49M` `ConfounderControlledHead`** (`Loop 2+3` fusion at `L17`).
 - **Data (`235k` pool, 28 domains, Zero-Leakage):** Excludes all Decision Index & eval tasks (`banking77`, `gsm8k`, `BFCL`, `API-Bank`, `CLINC150`, `CRUXEval`, `CLadder`, `ToolRet`, `RouterBench`, `ChessBench`, `SimpleBench`, `GPQA`, `HLE`).
