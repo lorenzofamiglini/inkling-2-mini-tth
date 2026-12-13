@@ -27,6 +27,10 @@ tags:
 - **S2 → S1 Soft-Label Distillation (`594B → L17`):** Distilled `45,000` reasoning traces from `Inkling-2-Small (594B)` into the `L17` LoRA (`L6–17`) + `49M` head on a **single A100** (`32k` examples, `~$11` teacher traces), strictly **zero-leakage** across all evaluation suites.
 - **Decision Index `0.3` Paired (`n = 2,132`):** **`S1 (0-tok)` = `60.58%` Raw / `41.01` Skill** (already beating Phase 6 v2 full TTH `37.05`), jumping to **`68.81%` Raw / `53.92` Skill** (`+16.87` Skill over v2) with `1024`-token TTH.
 
+> **Checkpoint Provenance Note:** `Inkling-2-Mini-TTH-v1` is our scaled `Phase 7` public release (`235k`-record pool + `Inkling-2-Small` teacher distillation, $\tau = 0.8503$). The companion paper reports controlled, zero-teacher-overlap `Phase 5/6` ablations (`48k–58k` records, $\tau = 0.7873$) to isolate each architectural and calibration mechanism without external teacher confounds.
+
+> **Install (`unsloth` + `transformers==5.24.0`):** `pip install -r requirements.txt && pip install --no-deps "unsloth_zoo @ git+https://github.com/unslothai/unsloth-zoo" "unsloth @ git+https://github.com/unslothai/unsloth"`
+
 ---
 
 ## One Prefill · Five Typed Modalities · Parallel Selective Compute

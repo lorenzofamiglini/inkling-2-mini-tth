@@ -204,15 +204,20 @@ class SchemaRecordEncoder:
         cur_toks = self._tok_len(state_str)
         if cur_toks <= state_budget_toks:
             return state_str
-        # Approximate char budget proportionally with a safety margin, then verify
+        # Approximate char budget proportionally with a safety margin, then verify token budget
         ratio = max(0.05, (state_budget_toks * 0.90) / max(1, cur_toks))
         keep_chars = max(64, int(len(state_str) * ratio))
-        if has_reasoning:
-            # Keep head of original state + tail of reasoning_trace where conclusions sit
-            head_c = max(32, keep_chars // 3)
-            tail_c = max(32, keep_chars - head_c)
-            return state_str[:head_c] + "\n...[truncated]...\n" + state_str[-tail_c:]
-        return state_str[:keep_chars] + "\n...[truncated]..."
+        for _ in range(6):
+            if has_reasoning:
+                head_c = max(32, keep_chars // 3)
+                tail_c = max(32, keep_chars - head_c)
+                cand = state_str[:head_c] + "\n...[truncated]...\n" + state_str[-tail_c:]
+            else:
+                cand = state_str[:keep_chars] + "\n...[truncated]..."
+            if self._tok_len(cand) <= state_budget_toks or keep_chars <= 64:
+                return cand
+            keep_chars = max(64, int(keep_chars * 0.80))
+        return cand
 
     def encode(
         self,
@@ -1628,12 +1633,22 @@ class HFBackboneAdapter:
             if stop_at_think_end:
                 gen_kwargs["stop_strings"] = stop_strs
                 gen_kwargs["tokenizer"] = self.tokenizer
+            # Ensure causal attention during autoregressive <think> generation if bidirectional unmasking was active
+            saved_causal = []
+            for mod in self.model.modules():
+                if hasattr(mod, "is_causal"):
+                    saved_causal.append((mod, mod.is_causal))
+                    mod.is_causal = True
             try:
-                gen_out = self.model.generate(**chat_inp, **gen_kwargs)
-            except TypeError:
-                gen_kwargs.pop("stop_strings", None)
-                gen_kwargs.pop("tokenizer", None)
-                gen_out = self.model.generate(**chat_inp, **gen_kwargs)
+                try:
+                    gen_out = self.model.generate(**chat_inp, **gen_kwargs)
+                except TypeError:
+                    gen_kwargs.pop("stop_strings", None)
+                    gen_kwargs.pop("tokenizer", None)
+                    gen_out = self.model.generate(**chat_inp, **gen_kwargs)
+            finally:
+                for mod, prev_causal in saved_causal:
+                    mod.is_causal = prev_causal
             new_tokens = gen_out[0, chat_inp["input_ids"].shape[1] :]
             text = self.tokenizer.decode(new_tokens, skip_special_tokens=not is_inkling)
             if stop_at_think_end:
