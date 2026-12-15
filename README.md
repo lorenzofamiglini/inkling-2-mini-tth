@@ -12,15 +12,26 @@ tags:
   - lora
 ---
 
-# `Inkling-2-Mini-TTH-v1`
+# `Inkling-2-Mini-TTH-v1` — Unified Hybrid Decision Net + Selective Reasoning Engine
 
 [Hugging Face Weights](https://huggingface.co/lollofam/Inkling-2-Mini-TTH-v1) · [GitHub Code](https://github.com/lorenzofamiglini/inkling-2-mini-tth)
 
 **Author:** Lorenzo Famiglini
 
-**Think-Then-Head** turns a looped language model (`Inkling-2-Mini`) into a **calibrated, zero-violation typed decision engine** with **in-distribution (ID) calibrated margin gating**: answer easy and structured decisions in **0 generated tokens** from a bidirectional mid-layer (`L17` Loop 2+3 fusion) readout, and escalate only low-margin questions to bounded `<think>` reasoning followed by an `L17` re-prefill.
+Existing single-pass decision models (`Clef`, `GLiDE`) either permanently disable text generation by removing causal masks across full fine-tuning or defer uncertain queries to a separate external LLM. Conversely, autoregressive LLMs cannot compute single-pass calibrated marginals across structured multi-modality schemas and suffer post-CoT calibration collapse (`CDUR`). **`Inkling-2-Mini-TTH-v1`** keeps the base backbone and `lm_head` frozen under a toggleable `L6–17` `rsLoRA` adapter with runtime causal/bidirectional mask switching — turning **one single model** into both a `0`-token 5-modality decision net (`1–64` parallel questions, `0%` schema violations) and a calibrated post-`<think>` self-verifier.
 
-![Think-Then-Head Architecture](assets/tth_v1_architecture_hero.png)
+![Think-Then-Head Dual-Mode Architecture](assets/tth_v1_architecture_hero.png)
+
+### Why Think-Then-Head? (Decision Net + Reasoning in One Model)
+
+| Capability | Autoregressive LLM (`lm_head`) | Single-Pass Decision Models (`Clef` / `GLiDE`) | **`Inkling-2-Mini-TTH-v1` (Ours)** |
+| :--- | :---: | :---: | :---: |
+| **Preserves native `<think>` generation** | Yes | No (`GLiDE` disables text gen) | **Yes** *(toggleable `rsLoRA` + `is_causal=True`)* |
+| **Single-pass calibrated marginals (5 types)** | No *(prefix oracle only)* | 3–5 types | **Yes** *(all 5 primitives in 1 prefill)* |
+| **Shared-context multi-Q (`1–64` Qs, `0%` err)** | No | `Clef` only (`GLiDE` repeats context $M\times$) | **Yes** *(single shared `[STATE]` prefill)* |
+| **Post-`<think>` calibration recovery** | No *(CDUR collapse)* | N/A (`0`-tok only) | **Yes** *(`L17` re-prefill over `[STATE]+trace`)* |
+| **Per-question selective locking (`tth_per_question`)** | No | No | **Yes** *(locks `39.0%` of multi-Q at `0` tok)* |
+| **Native intermediate-loop early exit** | No | No | **Yes** *(`Loop 2`, `-40.2%` batched latency)* |
 
 ### TL;DR
 - **Calibrated System-1 (`0` tokens) + Selective `<think>`:** `81.00%` OOD-Dev at `0` tokens (`AUROC 0.8351`), rising to **`88.50%`** while escalating only **`40.33%`** of inputs at ID-calibrated Clopper–Pearson threshold $\tau = 0.8503$ ($\alpha = 0.10$), and **`88.17%`** / **`0.8805` AUROC** at 100% TTH.
