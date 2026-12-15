@@ -18,12 +18,12 @@ tags:
 
 **Author:** Lorenzo Famiglini
 
-**Think-Then-Head** turns a looped language model (`Inkling-2-Mini`) into a **calibrated, zero-violation typed decision engine** with **conformal selective compute**: answer easy and structured decisions in **0 generated tokens** from a bidirectional mid-layer (`L17` Loop 2+3 fusion) readout, and escalate only low-margin questions to bounded `<think>` reasoning followed by an `L17` re-prefill.
+**Think-Then-Head** turns a looped language model (`Inkling-2-Mini`) into a **calibrated, zero-violation typed decision engine** with **in-distribution (ID) calibrated margin gating**: answer easy and structured decisions in **0 generated tokens** from a bidirectional mid-layer (`L17` Loop 2+3 fusion) readout, and escalate only low-margin questions to bounded `<think>` reasoning followed by an `L17` re-prefill.
 
 ![Think-Then-Head Architecture](assets/tth_v1_architecture_hero.png)
 
 ### TL;DR
-- **Calibrated System-1 (`0` tokens) + Selective `<think>`:** `81.00%` OOD-Dev at `0` tokens (`AUROC 0.8351`), rising to **`88.50%`** while escalating only **`40.33%`** of inputs at conformal threshold $\tau = 0.8503$ ($\alpha = 0.10$), and **`88.17%`** / **`0.8805` AUROC** at 100% TTH.
+- **Calibrated System-1 (`0` tokens) + Selective `<think>`:** `81.00%` OOD-Dev at `0` tokens (`AUROC 0.8351`), rising to **`88.50%`** while escalating only **`40.33%`** of inputs at ID-calibrated Clopper–Pearson threshold $\tau = 0.8503$ ($\alpha = 0.10$), and **`88.17%`** / **`0.8805` AUROC** at 100% TTH.
 - **S2 → S1 Soft-Label Distillation (`594B → L17`):** Distilled `45,000` reasoning traces from `Inkling-2-Small (594B)` into the `L17` LoRA (`L6–17`) + `49M` head on a **single A100** (`32k` examples, `~$11` teacher traces), strictly **zero-leakage** across all evaluation suites.
 - **Decision Index `0.3` Paired (`n = 2,132`):** **`S1 (0-tok)` = `60.58%` Raw / `41.01` Skill** (already beating Phase 6 v2 full TTH `37.05`), jumping to **`68.81%` Raw / `53.92` Skill** (`+16.87` Skill over v2) with `1024`-token TTH.
 
@@ -206,7 +206,7 @@ This work builds directly on ideas from the open decision-modeling ecosystem:
 
 ```bibtex
 @misc{famiglini2026inklingtth,
-  title={Inkling-2-Mini-TTH-v1: Calibrated Think-Then-Head Decision Engine with Conformal Selective Compute},
+  title={Inkling-2-Mini-TTH-v1: Calibrated Think-Then-Head Decision Engine with ID-Calibrated Margin-Gated Selective Compute},
   author={Famiglini, Lorenzo},
   year={2026},
   url={https://huggingface.co/lollofam/Inkling-2-Mini-TTH-v1}
