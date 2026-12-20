@@ -1,9 +1,10 @@
 """
-Standalone inference wrapper for Inkling-2-Mini-TTH-v1 (Think-Then-Head).
+Standalone inference wrapper for Inkling-2-Mini-TTH-v2 (Think-Then-Head).
 
-Supports four operating modes over all 5 typed decision modalities
+Supports five operating modes over all 5 typed decision modalities
 (`noul`, `choice`, `score`, `multi_choice`, `rank`) and packed multi-question schemas:
-  - `s1`: Single bidirectional L17 prefill (0 generated tokens).
+  - `loop2`: Native Loop-2 early exit (30L, -40% latency, 0 generated tokens).
+  - `s1`: Single bidirectional L17 prefill (Loop 2+3, 42L, 0 generated tokens).
   - `tth_per_question`: Lock confident sub-questions (`margin >= tau`) at 0 tokens;
     generate bounded `<think>` only for ambiguous sub-questions (`margin < tau`),
     re-prefill L17, and merge.
@@ -111,7 +112,7 @@ class InklingTTH:
     @classmethod
     def from_pretrained(
         cls,
-        repo_id_or_dir: str | Path = "lollofam/Inkling-2-Mini-TTH-v1",
+        repo_id_or_dir: str | Path = "lollofam/Inkling-2-Mini-TTH-v2",
         *,
         adapter_dir: Optional[str | Path] = None,
         head_ckpt: Optional[str | Path] = None,
@@ -128,13 +129,23 @@ class InklingTTH:
                 local_root = Path(
                     snapshot_download(
                         repo_id=str(repo_id_or_dir),
-                        allow_patterns=["adapter/*", "decision_head.pt"],
+                        allow_patterns=["adapter/*", "lora_l6_17/*", "decision_head.pt", "head.pt", "tth_v2_head.pt"],
                     )
                 )
             if adapter_dir is None:
-                adapter_dir = local_root / "adapter"
+                for cand_a in ("lora_l6_17", "adapter"):
+                    if (local_root / cand_a).exists():
+                        adapter_dir = local_root / cand_a
+                        break
+                else:
+                    adapter_dir = local_root / "lora_l6_17"
             if head_ckpt is None:
-                head_ckpt = local_root / "decision_head.pt"
+                for cand_h in ("head.pt", "tth_v2_head.pt", "decision_head.pt"):
+                    if (local_root / cand_h).exists():
+                        head_ckpt = local_root / cand_h
+                        break
+                else:
+                    head_ckpt = local_root / "head.pt"
 
         dev = torch.device(device or ("cuda:0" if torch.cuda.is_available() else "cpu"))
         dtype = torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
@@ -195,7 +206,7 @@ class InklingTTH:
         return cls(peft_model, tok, backbone, head, max_length=max_seq_length, device=dev)
 
     @torch.no_grad()
-    def _prefill_score(self, rec: Dict[str, Any]) -> Dict[str, Any]:
+    def _prefill_score(self, rec: Dict[str, Any], use_loop2: bool = False) -> Dict[str, Any]:
         _set_full_attn_causal(self.model, False)
         enc = self.encoder.encode(rec)
         ids = enc.input_ids.unsqueeze(0).to(self.backbone.input_device)
@@ -205,16 +216,25 @@ class InklingTTH:
             attention_mask=msk,
             return_cache=False,
         )["loop_hidden_states"][:, 1:3, :, :].to(device=self.device, dtype=torch.float32)
-        out = self.head(st_23[:, 1], [enc], loop_hidden_states=st_23)
+        if use_loop2:
+            out = self.head(st_23[:, 0], [enc], loop_hidden_states=None)
+        else:
+            out = self.head(st_23[:, 1], [enc], loop_hidden_states=st_23)
         return decode_record_predictions(out["option_logits"][0], enc, self.head)
 
     @torch.no_grad()
-    def _generate_think_trace(self, rec: Dict[str, Any], max_new_tokens: int = 1024) -> str:
+    def _generate_think_trace(
+        self,
+        rec: Dict[str, Any],
+        max_new_tokens: int = 1024,
+        temperature: float = 1.0,
+        top_p: float = 1.0,
+    ) -> str:
         prompt = self.tokenizer.apply_chat_template(
             [
                 {
                     "role": "system",
-                    "content": "Analyze the state and schema carefully. Think step-by-step concisely inside thought tags before answering.",
+                    "content": "Analyze the state and question carefully before deciding.",
                 },
                 {
                     "role": "user",
@@ -236,15 +256,18 @@ class InklingTTH:
 
         _set_full_attn_causal(self.model, True)
         try:
+            gen_kwargs: Dict[str, Any] = {
+                "max_new_tokens": max_new_tokens,
+                "do_sample": (temperature > 0.0),
+                "use_cache": True,
+                "pad_token_id": self.tokenizer.pad_token_id,
+                "eos_token_id": self.tokenizer.eos_token_id,
+            }
+            if temperature > 0.0:
+                gen_kwargs["temperature"] = temperature
+                gen_kwargs["top_p"] = top_p
             with self.model.disable_adapter():
-                gen = self.model.generate(
-                    **toks,
-                    max_new_tokens=max_new_tokens,
-                    do_sample=False,
-                    use_cache=True,
-                    pad_token_id=self.tokenizer.pad_token_id,
-                    eos_token_id=self.tokenizer.eos_token_id,
-                )
+                gen = self.model.generate(**toks, **gen_kwargs)
             txt = self.tokenizer.decode(gen[0, toks["input_ids"].shape[1] :], skip_special_tokens=False)
             m = re.search(r"(.*?)(?:<\|content_text\|>|<\|end_of_thought\|>|<\|im_end\|>|$)", txt, flags=re.S)
             return (m.group(1) if m else txt).strip()
@@ -255,18 +278,20 @@ class InklingTTH:
         self,
         record: Dict[str, Any],
         mode: str = "tth_per_question",
-        tau: float = 0.8503,
+        tau: float = 0.7873,
         max_think_tokens: int = 1024,
+        temperature: float = 1.0,
+        top_p: float = 1.0,
     ) -> Dict[str, Any]:
-        """Run System-1 or selective Think-Then-Head inference on a schema record."""
-        if mode not in ("s1", "tth_per_question", "tth_record", "tth_full"):
-            raise ValueError(f"Unknown mode {mode!r}; expected 's1', 'tth_per_question', 'tth_record', or 'tth_full'")
+        """Run Loop-2, System-1, or selective Think-Then-Head inference on a schema record."""
+        if mode not in ("loop2", "s1", "tth_per_question", "tth_record", "tth_full"):
+            raise ValueError(f"Unknown mode {mode!r}; expected 'loop2', 's1', 'tth_per_question', 'tth_record', or 'tth_full'")
 
         rec = _sanitize_record(record)
-        s1_res = self._prefill_score(rec)
+        s1_res = self._prefill_score(rec, use_loop2=(mode == "loop2"))
         s1_dec = s1_res["decisions"]
 
-        if mode == "s1":
+        if mode in ("loop2", "s1"):
             return {
                 "mode": mode,
                 "answers": s1_dec,
@@ -296,7 +321,12 @@ class InklingTTH:
         if mode == "tth_per_question" and len(ambig_qns) < len(rec["questions"]):
             sub_rec["questions"] = {qn: rec["questions"][qn] for qn in ambig_qns}
 
-        trace = self._generate_think_trace(sub_rec, max_new_tokens=max_think_tokens)
+        trace = self._generate_think_trace(
+            sub_rec,
+            max_new_tokens=max_think_tokens,
+            temperature=temperature,
+            top_p=top_p,
+        )
         sub_rec["state"]["reasoning_trace"] = trace
         tth_res = self._prefill_score(sub_rec)
         tth_dec = tth_res["decisions"]
