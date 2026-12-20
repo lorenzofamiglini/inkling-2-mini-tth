@@ -161,13 +161,14 @@ class InklingTTH:
             )
             tok = proc.tokenizer if hasattr(proc, "tokenizer") else proc
         except ImportError:
-            from transformers import AutoModelForCausalLM, AutoTokenizer
+            from transformers import AutoModelForImageTextToText, AutoTokenizer
 
-            tok = AutoTokenizer.from_pretrained(base_model_id)
-            base_model = AutoModelForCausalLM.from_pretrained(
+            tok = AutoTokenizer.from_pretrained(base_model_id, trust_remote_code=True)
+            base_model = AutoModelForImageTextToText.from_pretrained(
                 base_model_id,
-                torch_dtype=dtype,
-                device_map="auto" if torch.cuda.is_available() else None,
+                dtype=dtype,
+                trust_remote_code=True,
+                device_map={"": dev} if torch.cuda.is_available() else None,
             )
 
         from peft import PeftModel

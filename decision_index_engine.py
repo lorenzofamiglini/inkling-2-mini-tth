@@ -33,11 +33,14 @@ from inkling_tth import InklingTTH, _sanitize_record
 class TTHv2DecisionIndexEngine(Engine):
     """`apolinario/decision-index` Engine subclass for Inkling-2-Mini-TTH-v2."""
 
+    name = "inkling-2-mini-tth-v2-s1"
+    latency = "In-process request wall time including schema encoding and bidirectional L17 prefill; excludes model loading."
+
     def __init__(
         self,
         model: str = "lollofam/Inkling-2-Mini-TTH-v2",
         *,
-        mode: str = "fast_hybrid_1024",
+        mode: str = "s1",
         tau: float = 0.55,
         max_think_tokens: int = 1024,
         temperature: float = 1.0,
@@ -47,10 +50,15 @@ class TTHv2DecisionIndexEngine(Engine):
         think_model: str = "inkling-2-mini",
         adapter_dir: Optional[str | Path] = None,
         head_ckpt: Optional[str | Path] = None,
+        base_model_id: str = "unsloth/Inkling-2-Mini-unsloth-bnb-4bit",
+        device: Optional[str] = None,
+        **options: Any,
     ):
+        super().__init__(**options)
         if mode not in ("loop2", "s1", "fast_hybrid_1024"):
             raise ValueError(f"Unsupported mode {mode!r}; expected 'loop2', 's1', or 'fast_hybrid_1024'")
         self.model_name = model
+        self.base_model_id = base_model_id
         self.mode = mode
         self.tau = float(tau)
         self.max_think_tokens = int(max_think_tokens)
@@ -59,17 +67,45 @@ class TTHv2DecisionIndexEngine(Engine):
         self.max_seq_length = int(max_seq_length)
         self.think_server_url = think_server_url.rstrip("/") if think_server_url else None
         self.think_model = think_model
+        self.provenance = {
+            "kind": "custom_engine",
+            "model": model,
+            "base_model": base_model_id,
+            "mode": mode,
+            "policy": (
+                "Unmodified state and questions encoded into [STATE]/[SCHEMA] and scored via "
+                "bidirectional L17 loop readout; prompts exceeding max_seq_length raise Unsupported without truncation."
+            ),
+        }
 
         self.engine = InklingTTH.from_pretrained(
             model,
             adapter_dir=adapter_dir,
             head_ckpt=head_ckpt,
+            base_model_id=base_model_id,
             max_seq_length=self.max_seq_length,
+            device=device,
         )
+
+    def synchronize(self) -> None:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.synchronize()
+
+    def runtime(self) -> Dict[str, Any]:
+        import torch
+
+        return {
+            "device": str(self.engine.device),
+            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
+            "torch": torch.__version__,
+        }
 
     def _check_context_budget(self, rec: Dict[str, Any]) -> int:
         # Strict no-truncation rule: fail loudly with Unsupported if prompt exceeds max_seq_length
-        txt = json.dumps(rec, ensure_ascii=False)
+        state_txt = self.engine.encoder._serialize_state(rec["state"])
+        txt = state_txt + "\n" + json.dumps(rec["questions"], ensure_ascii=False)
         n_tok = len(self.engine.tokenizer(txt, add_special_tokens=False)["input_ids"])
         if n_tok + 64 > self.max_seq_length:
             raise Unsupported(f"maximum context length ({self.max_seq_length}) exceeded: {n_tok} tokens")
