@@ -155,7 +155,8 @@ class TTHv2DecisionIndexEngine(Engine):
             p_yes = min(max(float(dec["prob"]), 0.0), 1.0)
             return {"type": "noul", "noul": p_yes}
         if qt in ("choice", "score"):
-            keys = list((q_spec.get("criteria") or q_spec.get("scale") or {}).keys())
+            raw_opts = q_spec.get("criteria") or q_spec.get("scale") or {}
+            keys = list(raw_opts.keys()) if isinstance(raw_opts, dict) else [str(x) for x in raw_opts]
             raw_probs = dec.get("probs", {})
             probs = {k: max(0.0, float(raw_probs.get(k, 0.0))) for k in keys}
             s = sum(probs.values())
