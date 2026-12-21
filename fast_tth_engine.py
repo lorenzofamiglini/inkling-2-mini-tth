@@ -99,9 +99,9 @@ class FastTTHEngine(Engine):
             device=device,
         )
 
-        # Merge LoRA into base weights for zero PEFT overhead when <think> runs on external server
+        # Merge LoRA into base weights for zero PEFT overhead in S1/Loop2 or when <think> runs on external server
         self.lora_merged = False
-        if merge_lora and self.think_server_url and not is_bnb_4bit:
+        if merge_lora and (self.think_server_url or mode in ("s1", "loop2")) and not is_bnb_4bit:
             if hasattr(self.engine.model, "merge_and_unload"):
                 self.engine.model = self.engine.model.merge_and_unload()
                 self.engine.model.eval()
