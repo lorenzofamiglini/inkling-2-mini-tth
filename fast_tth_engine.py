@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import json
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -195,64 +196,67 @@ class FastTTHEngine(Engine):
         early_checked = False
         stop_reason = "eos"
 
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            for raw_line in resp:
-                line = raw_line.decode("utf-8", errors="ignore").strip()
-                if not line or not line.startswith("data:"):
-                    continue
-                data_str = line[5:].strip()
-                if data_str == "[DONE]":
-                    break
-                try:
-                    ev = json.loads(data_str)
-                except json.JSONDecodeError:
-                    continue
-                choice = (ev.get("choices") or [{}])[0]
-                delta = choice.get("delta") or {}
-                piece = delta.get("reasoning_content") or delta.get("reasoning") or delta.get("content") or ""
-                if piece:
-                    chunks.append(piece)
-                    full_text = "".join(chunks)
-                    words = full_text.split()
+        try:
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                for raw_line in resp:
+                    line = raw_line.decode("utf-8", errors="ignore").strip()
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data_str = line[5:].strip()
+                    if data_str == "[DONE]":
+                        break
+                    try:
+                        ev = json.loads(data_str)
+                    except json.JSONDecodeError:
+                        continue
+                    choice = (ev.get("choices") or [{}])[0]
+                    delta = choice.get("delta") or {}
+                    piece = delta.get("reasoning_content") or delta.get("reasoning") or delta.get("content") or ""
+                    if piece:
+                        chunks.append(piece)
+                        full_text = "".join(chunks)
+                        words = full_text.split()
 
-                    # Guard 1: 8-gram loop-breaker
-                    if len(words) >= self.loop_ngram_n and len(words) > seen_words_len:
-                        start_idx = max(self.loop_ngram_n - 1, seen_words_len)
-                        loop_hit = False
-                        for i in range(start_idx, len(words)):
-                            ng = tuple(words[i - self.loop_ngram_n + 1 : i + 1])
-                            cnt = ngram_counts.get(ng, 0) + 1
-                            ngram_counts[ng] = cnt
-                            if cnt >= self.loop_ngram_max_repeats:
-                                chunks = [" ".join(words[: i - self.loop_ngram_n + 1])]
-                                stop_reason = "loop_break"
-                                loop_hit = True
+                        # Guard 1: 8-gram loop-breaker
+                        if len(words) >= self.loop_ngram_n and len(words) > seen_words_len:
+                            start_idx = max(self.loop_ngram_n - 1, seen_words_len)
+                            loop_hit = False
+                            for i in range(start_idx, len(words)):
+                                ng = tuple(words[i - self.loop_ngram_n + 1 : i + 1])
+                                cnt = ngram_counts.get(ng, 0) + 1
+                                ngram_counts[ng] = cnt
+                                if cnt >= self.loop_ngram_max_repeats:
+                                    chunks = [" ".join(words[: i - self.loop_ngram_n + 1])]
+                                    stop_reason = "loop_break"
+                                    loop_hit = True
+                                    break
+                            seen_words_len = len(words)
+                            if loop_hit:
                                 break
-                        seen_words_len = len(words)
-                        if loop_hit:
-                            break
 
-                    # Guard 2: Adaptive 256-tok prefix early-stop via calibrated L17 margin
-                    if (
-                        not early_checked
-                        and self.early_stop_words > 0
-                        and len(words) >= self.early_stop_words
-                    ):
-                        early_checked = True
-                        partial_rec = copy.deepcopy(sub_rec)
-                        partial_rec["state"]["reasoning_trace"] = full_text.strip()
-                        partial_dec = self.engine._prefill_score(partial_rec, use_loop2=False)["decisions"]
-                        min_conf = min(
-                            float(d["confidence"])
-                            for qn, d in partial_dec.items()
-                            if qn in esc_qns
-                        )
-                        if min_conf >= self.tau_stop:
-                            return full_text.strip(), partial_dec, "early_stop_256"
+                        # Guard 2: Adaptive 256-tok prefix early-stop via calibrated L17 margin
+                        if (
+                            not early_checked
+                            and self.early_stop_words > 0
+                            and len(words) >= self.early_stop_words
+                        ):
+                            early_checked = True
+                            partial_rec = copy.deepcopy(sub_rec)
+                            partial_rec["state"]["reasoning_trace"] = full_text.strip()
+                            partial_dec = self.engine._prefill_score(partial_rec, use_loop2=False)["decisions"]
+                            min_conf = min(
+                                float(d["confidence"])
+                                for qn, d in partial_dec.items()
+                                if qn in esc_qns
+                            )
+                            if min_conf >= self.tau_stop:
+                                return full_text.strip(), partial_dec, "early_stop_256"
 
-                if choice.get("finish_reason") is not None:
-                    stop_reason = str(choice["finish_reason"])
-                    break
+                    if choice.get("finish_reason") is not None:
+                        stop_reason = str(choice["finish_reason"])
+                        break
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
+            return "", {}, "server_fallback_s1"
 
         trace = "".join(chunks).strip()
         final_rec = copy.deepcopy(sub_rec)
